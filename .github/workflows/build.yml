@@ -17,23 +17,35 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-        with:
 
       - name: Accept Android Licenses
-        run: yes | sdkmanager --licenses
+        run: yes | sdkmanager --licenses || true
 
-      - name: Extract ZIP
+      - name: Extract Project
         run: |
           sudo apt-get update
           sudo apt-get install -y unzip
           mkdir project
           unzip -q WarungAutoFishV2.zip -d project
-          find project -name gradlew -type f
+          find project -name settings.gradle
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
       - name: Build APK
         run: |
-          cd "$(dirname "$(find project -name gradlew -type f | head -n 1)")"
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          PROJECT_DIR=$(dirname "$(find project -name settings.gradle | head -n 1)")
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WarungAutoFish-APK
+          path: project/**/build/outputs/apk/debug/*.apk
+
+    
