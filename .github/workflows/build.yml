@@ -2,10 +2,6 @@ name: Build WarungAutoFish APK
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'WarungAutoFishV2.zip'
-      - '.github/workflows/build.yml'
 
 jobs:
   build:
@@ -21,27 +17,22 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
+      - name: Setup Android
         uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
 
-      - name: Extract project
+      - name: Extract ZIP
         run: |
           sudo apt-get update
           sudo apt-get install -y unzip
-          mkdir extracted
-          unzip -q WarungAutoFishV2.zip -d extracted
-          GRADLEW=$(find extracted -name gradlew -type f | head -n 1)
-          test -n "$GRADLEW"
-          echo "PROJECT_DIR=$(dirname "$GRADLEW")" >> "$GITHUB_ENV"
+          mkdir project
+          unzip -q WarungAutoFishV2.zip -d project
+          find project -name gradlew -type f
 
       - name: Build APK
         run: |
-          cd "$PROJECT_DIR"
+          cd "$(dirname "$(find project -name gradlew -type f | head -n 1)")"
           chmod +x gradlew
           ./gradlew assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: WarungAutoFish-APK
-          path: extracted/**/build/outputs/apk/debug/*.apk
+        
